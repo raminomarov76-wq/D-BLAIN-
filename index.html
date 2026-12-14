@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D-BLAIN BANK</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --bg: #070709;
+      --card: #121216;
+      --border: #24242c;
+      --yellow: #ffea00;
+      --yellow-glow: rgba(255, 234, 0, 0.35);
+      --text: #ffffff;
+      --muted: #8e8e9e;
+      --cyan: #00f0ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+
+    .logo-svg {
+      width: 96px;
+      height: 84px;
+      filter: drop-shadow(0 0 10px var(--yellow-glow));
+    }
+
+    .brand-title {
+      margin-top: 8px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--yellow);
+      text-shadow: 0 0 12px var(--yellow-glow);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .card-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+
+    select, input, button {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b0b0e;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--yellow);
+      box-shadow: 0 0 8px var(--yellow-glow);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      background: var(--yellow);
+      color: #000;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 0 15px var(--yellow-glow);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-logout {
+      background: transparent;
+      border: 1px solid #333;
+      color: var(--muted);
+      padding: 6px 12px;
+      font-size: 12px;
+      width: auto;
+      cursor: pointer;
+    }
+
+    .btn-logout:hover {
+      border-color: #ff4d4d;
+      color: #ff4d4d;
+    }
+
+    .profile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .user-badge {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .admin-tag {
+      background: rgba(255, 234, 0, 0.15);
+      color: var(--yellow);
+      border: 1px solid var(--yellow);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .balance-box {
+      background: linear-gradient(135deg, #18181f 0%, #0d0d12 100%);
+      border: 1px solid rgba(255, 234, 0, 0.3);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .balance-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .balance-amount {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--yellow);
+      text-shadow: 0 0 15px var(--yellow-glow);
+    }
+
+    .chat-messages {
+      height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      background: #0b0b0e;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .msg {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #16161d;
+      font-size: 14px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .msg.mine {
+      background: rgba(255, 234, 0, 0.12);
+      border: 1px solid rgba(255, 234, 0, 0.25);
+      align-self: flex-end;
+      max-width: 85%;
+    }
+
+    .msg.other {
+      align-self: flex-start;
+      max-width: 85%;
+    }
+
+    .msg.system {
+      align-self: center;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      color: var(--cyan);
+      font-size: 12px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .msg-sender {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--yellow);
+      margin-bottom: 2px;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-form input {
+      flex: 1;
+    }
+
+    .chat-form button {
+      width: auto;
+      padding: 0 18px;
+    }
+
+    .sponsor-banner {
+      background: linear-gradient(90deg, #0b132b 0%, #1c2541 50%, #0b132b 100%);
+      border: 1px solid #3a506b;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sponsor-banner::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .sponsor-tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #6fffe9;
+      margin-bottom: 2px;
+    }
+
+    .sponsor-name {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffffff;
+    }
+
+    .sponsor-sub {
+      font-size: 11px;
+      color: #a8b2d1;
+    }
+
+    .sponsor-badge {
+      background: rgba(111, 255, 233, 0.15);
+      border: 1px solid #6fffe9;
+      color: #6fffe9;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      letter-spacing: 1px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .status-text {
+      font-size: 13px;
+      text-align: center;
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    .error { color: #ff5252; }
+    .success { color: #4caf50; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="logo-wrap">
+    <svg class="logo-svg" viewBox="0 0 120 104" fill="none" xmlns="http://w3.org">
+      <polygon points="32,6 88,6 114,52 88,98 32,98 6,52" stroke="#FFEA00" stroke-width="3.5" fill="#000000"/>
+      <path d="M46 24 H56 C76 24 85 37 85 52 C85 67 76 80 56 80 H46 Z" stroke="#FFEA00" stroke-width="3" fill="none"/>
+    </svg>
+    <div class="brand-title">D-BLAIN</div>
+  </div>
+
+  <div id="login-screen" class="card">
+    <div class="card-title">Вход в аккаунт</div>
+    <div class="form-group">
+      <select id="login-user">
+        <option value="Рамин">Рамин</option>
+        <option value="Ваня">Ваня</option>
+        <option value="Саша">Саша</option>
+        <option value="Ярослав">Ярослав</option>
+      </select>
+      <input type="password" id="login-pin" maxlength="4" inputmode="numeric" placeholder="Введите ПИН-код (4 цифры)" />
+      <button class="btn-primary" id="btn-login">Войти в банк</button>
+      <div id="login-error" class="status-text error"></div>
+    </div>
+  </div>
+
+  <div id="bank-screen" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+    <div class="card">
+      <div class="profile-header">
+        <div class="user-badge">
+          <span id="current-username">Игрок</span>
+          <span id="admin-badge" class="admin-tag hidden">БЕЗЛИМИТ</span>
+        </div>
+        <button class="btn-logout" id="btn-logout">Выйти</button>
+      </div>
+      <div class="balance-box">
+        <div class="balance-label">ВАШ БАЛАНС</div>
+        <div class="balance-amount" id="user-balance">0 LA</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="transfer-title">Перевод средств</div>
+      <div class="form-group">
+        <select id="transfer-to"></select>
+        <input type="number" id="transfer-amount" min="1" step="1" placeholder="Сумма в LA" />
+        <button class="btn-primary" id="btn-transfer">Отправить LA</button>
+        <div id="transfer-status" class="status-text"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Общий чат банка</div>
+      <div id="chat-box" class="chat-messages"></div>
+      <form id="chat-form" class="chat-form">
+        <input type="text" id="chat-input" placeholder="Написать сообщение..." autocomplete="off" />
+        <button type="submit" class="btn-primary">➤</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="sponsor-banner">
+    <div>
+      <div class="sponsor-tag">Генеральный спонсор</div>
+      <div class="sponsor-name">XOM BANK</div>
+      <div class="sponsor-sub">Надёжный партнёр экосистемы D-BLAIN</div>
+    </div>
+    <div class="sponsor-badge">PARTNER</div>
+  </div>
+</div>
+<script>
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_YfnqxSqbG7sMwE7vdRKRFg_RbeCwm3r';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let currentUser = null;
+  let allUsers = [];
+
+  const loginScreen = document.getElementById('login-screen');
+  const bankScreen = document.getElementById('bank-screen');
+  const loginUserSelect = document.getElementById('login-user');
+  const loginPinInput = document.getElementById('login-pin');
+  const loginError = document.getElementById('login-error');
+
+  const currentUsernameEl = document.getElementById('current-username');
+  const adminBadgeEl = document.getElementById('admin-badge');
+  const userBalanceEl = document.getElementById('user-balance');
+  const transferTitleEl = document.getElementById('transfer-title');
+  const transferToSelect = document.getElementById('transfer-to');
+  const transferAmountInput = document.getElementById('transfer-amount');
+  const transferStatus = document.getElementById('transfer-status');
+  const btnTransfer = document.getElementById('btn-transfer');
+
+  const chatBox = document.getElementById('chat-box');
+  const chatForm = document.getElementById('chat-form');
+  const chatInput = document.getElementById('chat-input');
+
+  async function fetchUsers() {
+    const { data, error } = await db.from('users').select('*').order('id');
+    if (error) return;
+    allUsers = data || [];
+    updateUI();
+  }
+
+  function updateUI() {
+    if (!currentUser) return;
+    const freshUser = allUsers.find(u => u.username === currentUser.username);
+    if (freshUser) {
+      currentUser = freshUser;
+    }
+
+    currentUsernameEl.textContent = currentUser.username;
+
+    if (currentUser.username === 'Ярослав') {
+      userBalanceEl.textContent = '∞ LA';
+      adminBadgeEl.classList.remove('hidden');
+      transferTitleEl.textContent = 'Начисление средств (Безлимит)';
+      btnTransfer.textContent = 'Начислить LA';
+    } else {
+      userBalanceEl.textContent = `${Number(currentUser.balance).toLocaleString('ru-RU')} LA`;
+      adminBadgeEl.classList.add('hidden');
+      transferTitleEl.textContent = 'Перевод средств';
+      btnTransfer.textContent = 'Отправить LA';
+    }
+
+    const prevSelected = transferToSelect.value;
+    transferToSelect.innerHTML = '';
+    allUsers
+      .filter(u => u.username !== currentUser.username)
+      .forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.username;
+        opt.textContent = u.username;
+        transferToSelect.appendChild(opt);
+      });
+    if (prevSelected) {
+      transferToSelect.value = prevSelected;
+    }
+  }
+
+  document.getElementById('btn-login').addEventListener('click', async () => {
+    const username = loginUserSelect.value;
+    const pin = loginPinInput.value.trim();
+    loginError.textContent = '';
+
+    if (!pin) {
+      loginError.textContent = 'Введите ПИН-код';
+      return;
+    }
+
+    const { data, error } = await db
+      .from('users')
+      .select('*')
+      .eq('username', username)
+      .eq('pin', pin)
+      .single();
+
+    if (error || !data) {
+      loginError.textContent = 'Неверный ПИН-код или пользователь не найден';
+      return;
+    }
+
+    currentUser = data;
+    localStorage.setItem('dblain_user', JSON.stringify({ username: data.username, pin: data.pin }));
+    loginPinInput.value = '';
+    openBank();
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    currentUser = null;
+    localStorage.removeItem('dblain_user');
+    bankScreen.classList.add('hidden');
+    loginScreen.classList.remove('hidden');
+  });
+
+  async function openBank() {
+    loginScreen.classList.add('hidden');
+    bankScreen.classList.remove('hidden');
+    await fetchUsers();
+    await loadMessages();
+    subscribeRealtime();
+  }
+
+  btnTransfer.addEventListener('click', async () => {
+    const recipientName = transferToSelect.value;
+    const amount = Math.floor(Number(transferAmountInput.value));
+    transferStatus.textContent = '';
+    transferStatus.className = 'status-text';
+
+    if (!recipientName || isNaN(amount) || amount <= 0) {
+      transferStatus.textContent = 'Введите корректную сумму больше 0';
+      transferStatus.classList.add('error');
+      return;
+    }
+
+    const isUnlimited = currentUser.username === 'Ярослав';
+
+    if (!isUnlimited && Number(currentUser.balance) < amount) {
+      transferStatus.textContent = 'Недостаточно LA на балансе';
+      transferStatus.classList.add('error');
+      return;
+    }
+
+    btnTransfer.disabled = true;
+
+    try {
+      const { data: targetUser, error: fetchErr } = await db
+        .from('users')
+        .select('*')
+        .eq('username', recipientName)
+        .single();
+
+      if (fetchErr || !targetUser) throw new Error('Получатель не найден');
+
+      if (!isUnlimited) {
+        const { data: senderFresh } = await db
+          .from('users')
+          .select('balance')
+          .eq('username', currentUser.username)
+          .single();
+
+        if (Number(senderFresh.balance) < amount) {
+          throw new Error('Недостаточно средств');
+        }
+
+        const newSenderBalance = Number(senderFresh.balance) - amount;
+        await db
+          .from('users')
+          .update({ balance: newSenderBalance })
+          .eq('username', currentUser.username);
+      }
+
+      const newTargetBalance = Number(targetUser.balance) + amount;
+      await db
+        .from('users')
+        .update({ balance: newTargetBalance })
+        .eq('username', recipientName);
+
+      const actionText = isUnlimited
+        ? `⚡ Ярослав начислил ${amount.toLocaleString('ru-RU')} LA игроку ${recipientName}`
+        : `💸 ${currentUser.username} перевёл ${amount.toLocaleString('ru-RU')} LA игроку ${recipientName}`;
+
+      await db.from('messages').insert([{ sender: 'SYSTEM', text: actionText }]);
+
+      transferAmountInput.value = '';
+      transferStatus.textContent = 'Успешно выполнено!';
+      transferStatus.classList.add('success');
+      await fetchUsers();
+    } catch (err) {
+      transferStatus.textContent = err.message || 'Ошибка перевода';
+      transferStatus.classList.add('error');
+    } finally {
+      btnTransfer.disabled = false;
+      setTimeout(() => { transferStatus.textContent = ''; }, 3000);
+    }
+  });
+
+  async function loadMessages() {
+    const { data, error } = await db
+      .from('messages')
+      .select('*')
+      .order('id', { ascending: true })
+      .limit(100);
+
+    if (error) return;
+    chatBox.innerHTML = '';
+    data.forEach(renderMessage);
+    scrollChat();
+  }
+
+  function renderMessage(msg) {
+    const div = document.createElement('div');
+    if (msg.sender === 'SYSTEM') {
+      div.className = 'msg system';
+      div.textContent = msg.text;
+    } else {
+      const isMine = currentUser && msg.sender === currentUser.username;
+      div.className = `msg ${isMine ? 'mine' : 'other'}`;
+
+      const senderDiv = document.createElement('div');
+      senderDiv.className = 'msg-sender';
+      senderDiv.textContent = msg.sender;
+
+      const textDiv = document.createElement('div');
+      textDiv.textContent = msg.text;
+
+      div.appendChild(senderDiv);
+      div.appendChild(textDiv);
+    }
+    chatBox.appendChild(div);
+  }
+
+  function scrollChat() {
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  chatForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = chatInput.value.trim();
+    if (!text || !currentUser) return;
+
+    chatInput.value = '';
+    await db.from('messages').insert([{ sender: currentUser.username, text }]);
+  });
+
+  let realtimeSubscribed = false;
+  function subscribeRealtime() {
+    if (realtimeSubscribed) return;
+    realtimeSubscribed = true;
+
+    db.channel('dblain-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+        fetchUsers();
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        renderMessage(payload.new);
+        scrollChat();
+      })
+      .subscribe();
+  }
+
+  (async function autoLogin() {
+    const saved = localStorage.getItem('dblain_user');
+    if (!saved) return;
+    try {
+      const parsed = JSON.parse(saved);
+      const { data } = await db
+        .from('users')
+        .select('*')
+        .eq('username', parsed.username)
+        .eq('pin', parsed.pin)
+        .single();
+
+      if (data) {
+        currentUser = data;
+        openBank();
+      }
+    } catch (e) {
+      localStorage.removeItem('dblain_user');
+    }
+  })();
+</script>
+</body>
+</html>
