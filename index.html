@@ -373,7 +373,7 @@
       <div id="chat-box" class="chat-messages"></div>
       <form id="chat-form" class="chat-form">
         <input type="text" id="chat-input" placeholder="Написать сообщение..." autocomplete="off" />
-        <button type="submit" class="btn-primary">➤</button>
+        <button type="submit" id="btn-send-msg" class="btn-primary">➤</button>
       </form>
     </div>
   </div>
@@ -387,7 +387,6 @@
     <div class="sponsor-badge">PARTNER</div>
   </div>
 </div>
-
 <script>
   (function loadSdk() {
     const s = document.createElement('script');
@@ -407,6 +406,8 @@
 
     let currentUser = null;
     let allUsers = [];
+    let lastMessageId = 0;
+    let syncTimer = null;
 
     const loginScreen = document.getElementById('login-screen');
     const bankScreen = document.getElementById('bank-screen');
@@ -426,11 +427,12 @@
     const chatBox = document.getElementById('chat-box');
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
+    const btnSendMsg = document.getElementById('btn-send-msg');
 
     async function fetchUsers() {
       const { data, error } = await db.from('users').select('*').order('id');
-      if (error) return;
-      allUsers = data || [];
+      if (error || !data) return;
+      allUsers = data;
       updateUI();
     }
 
@@ -456,17 +458,18 @@
       }
 
       const prevSelected = transferToSelect.value;
-      transferToSelect.innerHTML = '';
-      allUsers
-        .filter(u => u.username !== currentUser.username)
-        .forEach(u => {
+      const otherUsers = allUsers.filter(u => u.username !== currentUser.username);
+      if (transferToSelect.options.length !== otherUsers.length) {
+        transferToSelect.innerHTML = '';
+        otherUsers.forEach(u => {
           const opt = document.createElement('option');
           opt.value = u.username;
           opt.textContent = u.username;
           transferToSelect.appendChild(opt);
         });
-      if (prevSelected) {
-        transferToSelect.value = prevSelected;
+        if (prevSelected) {
+          transferToSelect.value = prevSelected;
+        }
       }
     }
 
@@ -486,12 +489,12 @@
         .eq('username', username);
 
       if (error) {
-        loginError.textContent = 'Ошибка БД: ' + error.message + ' (код: ' + error.code + ')';
+        loginError.textContent = 'Ошибка БД: ' + error.message;
         return;
       }
 
       if (!data || data.length === 0) {
-        loginError.textContent = 'База ответила пустотой: в таблице users нет строки для "' + username + '" (или включён RLS)';
+        loginError.textContent = 'Пользователь не найден в базе';
         return;
       }
 
@@ -509,6 +512,8 @@
 
     document.getElementById('btn-logout').addEventListener('click', () => {
       currentUser = null;
+      lastMessageId = 0;
+      if (syncTimer) clearInterval(syncTimer);
       localStorage.removeItem('dblain_user');
       bankScreen.classList.add('hidden');
       loginScreen.classList.remove('hidden');
@@ -517,11 +522,19 @@
     async function openBank() {
       loginScreen.classList.add('hidden');
       bankScreen.classList.remove('hidden');
+      chatBox.innerHTML = '';
+      lastMessageId = 0;
       await fetchUsers();
-      await loadMessages();
+      await syncMessages();
       subscribeRealtime();
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        if (currentUser) {
+          fetchUsers();
+          syncMessages();
+        }
+      }, 2000);
     }
-
     btnTransfer.addEventListener('click', async () => {
       const recipientName = transferToSelect.value;
       const amount = Math.floor(Number(transferAmountInput.value));
@@ -587,6 +600,7 @@
         transferStatus.textContent = 'Успешно выполнено!';
         transferStatus.classList.add('success');
         await fetchUsers();
+        await syncMessages();
       } catch (err) {
         transferStatus.textContent = err.message || 'Ошибка перевода';
         transferStatus.classList.add('error');
@@ -596,16 +610,21 @@
       }
     });
 
-    async function loadMessages() {
+    async function syncMessages() {
       const { data, error } = await db
         .from('messages')
         .select('*')
+        .gt('id', lastMessageId)
         .order('id', { ascending: true })
         .limit(100);
 
-      if (error) return;
-      chatBox.innerHTML = '';
-      data.forEach(renderMessage);
+      if (error || !data || data.length === 0) return;
+      data.forEach(msg => {
+        if (msg.id > lastMessageId) {
+          lastMessageId = msg.id;
+          renderMessage(msg);
+        }
+      });
       scrollChat();
     }
 
@@ -641,7 +660,10 @@
       if (!text || !currentUser) return;
 
       chatInput.value = '';
+      btnSendMsg.disabled = true;
       await db.from('messages').insert([{ sender: currentUser.username, text }]);
+      await syncMessages();
+      btnSendMsg.disabled = false;
     });
 
     let realtimeSubscribed = false;
@@ -653,9 +675,8 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
           fetchUsers();
         })
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
-          renderMessage(payload.new);
-          scrollChat();
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+          syncMessages();
         })
         .subscribe();
     }
@@ -669,10 +690,9 @@
           .from('users')
           .select('*')
           .eq('username', parsed.username)
-          .eq('pin', parsed.pin)
           .single();
 
-        if (data) {
+        if (data && String(data.pin).trim() === String(parsed.pin).trim()) {
           currentUser = data;
           openBank();
         }
