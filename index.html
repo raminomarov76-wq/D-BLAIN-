@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>D-BLAIN BANK</title>
-  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg: #070709;
@@ -387,278 +386,291 @@
     <div class="sponsor-badge">PARTNER</div>
   </div>
 </div>
+
 <script>
-  const PROJECT_ID = 'jidjyrvuydibnxvtlpba';
-  const SUPABASE_URL = 'https://' + PROJECT_ID + '.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_YfnqxSqbG7sMwE7vdRKRFg_RbeCwm3r';
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  (function loadSdk() {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.' + 'net/npm/@supabase/supabase-js@2';
+    s.onload = initApp;
+    s.onerror = function() {
+      document.getElementById('login-error').textContent = 'Ошибка загрузки библиотеки';
+    };
+    document.head.appendChild(s);
+  })();
 
-  let currentUser = null;
-  let allUsers = [];
+  function initApp() {
+    const PROJECT_ID = 'jidjyrvuydibnxvtlpba';
+    const SUPABASE_URL = 'https://' + PROJECT_ID + '.supabase' + '.co';
+    const SUPABASE_KEY = 'sb_publishable_YfnqxSqbG7sMwE7vdRKRFg_RbeCwm3r';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  const loginScreen = document.getElementById('login-screen');
-  const bankScreen = document.getElementById('bank-screen');
-  const loginUserSelect = document.getElementById('login-user');
-  const loginPinInput = document.getElementById('login-pin');
-  const loginError = document.getElementById('login-error');
+    let currentUser = null;
+    let allUsers = [];
 
-  const currentUsernameEl = document.getElementById('current-username');
-  const adminBadgeEl = document.getElementById('admin-badge');
-  const userBalanceEl = document.getElementById('user-balance');
-  const transferTitleEl = document.getElementById('transfer-title');
-  const transferToSelect = document.getElementById('transfer-to');
-  const transferAmountInput = document.getElementById('transfer-amount');
-  const transferStatus = document.getElementById('transfer-status');
-  const btnTransfer = document.getElementById('btn-transfer');
+    const loginScreen = document.getElementById('login-screen');
+    const bankScreen = document.getElementById('bank-screen');
+    const loginUserSelect = document.getElementById('login-user');
+    const loginPinInput = document.getElementById('login-pin');
+    const loginError = document.getElementById('login-error');
 
-  const chatBox = document.getElementById('chat-box');
-  const chatForm = document.getElementById('chat-form');
-  const chatInput = document.getElementById('chat-input');
+    const currentUsernameEl = document.getElementById('current-username');
+    const adminBadgeEl = document.getElementById('admin-badge');
+    const userBalanceEl = document.getElementById('user-balance');
+    const transferTitleEl = document.getElementById('transfer-title');
+    const transferToSelect = document.getElementById('transfer-to');
+    const transferAmountInput = document.getElementById('transfer-amount');
+    const transferStatus = document.getElementById('transfer-status');
+    const btnTransfer = document.getElementById('btn-transfer');
 
-  async function fetchUsers() {
-    const { data, error } = await db.from('users').select('*').order('id');
-    if (error) return;
-    allUsers = data || [];
-    updateUI();
-  }
+    const chatBox = document.getElementById('chat-box');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
 
-  function updateUI() {
-    if (!currentUser) return;
-    const freshUser = allUsers.find(u => u.username === currentUser.username);
-    if (freshUser) {
-      currentUser = freshUser;
+    async function fetchUsers() {
+      const { data, error } = await db.from('users').select('*').order('id');
+      if (error) return;
+      allUsers = data || [];
+      updateUI();
     }
 
-    currentUsernameEl.textContent = currentUser.username;
+    function updateUI() {
+      if (!currentUser) return;
+      const freshUser = allUsers.find(u => u.username === currentUser.username);
+      if (freshUser) {
+        currentUser = freshUser;
+      }
 
-    if (currentUser.username === 'Ярослав') {
-      userBalanceEl.textContent = '∞ LA';
-      adminBadgeEl.classList.remove('hidden');
-      transferTitleEl.textContent = 'Начисление средств (Безлимит)';
-      btnTransfer.textContent = 'Начислить LA';
-    } else {
-      userBalanceEl.textContent = `${Number(currentUser.balance).toLocaleString('ru-RU')} LA`;
-      adminBadgeEl.classList.add('hidden');
-      transferTitleEl.textContent = 'Перевод средств';
-      btnTransfer.textContent = 'Отправить LA';
+      currentUsernameEl.textContent = currentUser.username;
+
+      if (currentUser.username === 'Ярослав') {
+        userBalanceEl.textContent = '∞ LA';
+        adminBadgeEl.classList.remove('hidden');
+        transferTitleEl.textContent = 'Начисление средств (Безлимит)';
+        btnTransfer.textContent = 'Начислить LA';
+      } else {
+        userBalanceEl.textContent = `${Number(currentUser.balance).toLocaleString('ru-RU')} LA`;
+        adminBadgeEl.classList.add('hidden');
+        transferTitleEl.textContent = 'Перевод средств';
+        btnTransfer.textContent = 'Отправить LA';
+      }
+
+      const prevSelected = transferToSelect.value;
+      transferToSelect.innerHTML = '';
+      allUsers
+        .filter(u => u.username !== currentUser.username)
+        .forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u.username;
+          opt.textContent = u.username;
+          transferToSelect.appendChild(opt);
+        });
+      if (prevSelected) {
+        transferToSelect.value = prevSelected;
+      }
     }
 
-    const prevSelected = transferToSelect.value;
-    transferToSelect.innerHTML = '';
-    allUsers
-      .filter(u => u.username !== currentUser.username)
-      .forEach(u => {
-        const opt = document.createElement('option');
-        opt.value = u.username;
-        opt.textContent = u.username;
-        transferToSelect.appendChild(opt);
-      });
-    if (prevSelected) {
-      transferToSelect.value = prevSelected;
-    }
-  }
+    document.getElementById('btn-login').addEventListener('click', async () => {
+      const username = loginUserSelect.value;
+      const pin = loginPinInput.value.trim();
+      loginError.textContent = '';
 
-  document.getElementById('btn-login').addEventListener('click', async () => {
-    const username = loginUserSelect.value;
-    const pin = loginPinInput.value.trim();
-    loginError.textContent = '';
+      if (!pin) {
+        loginError.textContent = 'Введите ПИН-код';
+        return;
+      }
 
-    if (!pin) {
-      loginError.textContent = 'Введите ПИН-код';
-      return;
-    }
-
-    const { data, error } = await db
-      .from('users')
-      .select('*')
-      .eq('username', username)
-      .eq('pin', pin)
-      .single();
-
-    if (error || !data) {
-      loginError.textContent = 'Неверный ПИН-код или пользователь не найден';
-      return;
-    }
-
-    currentUser = data;
-    localStorage.setItem('dblain_user', JSON.stringify({ username: data.username, pin: data.pin }));
-    loginPinInput.value = '';
-    openBank();
-  });
-
-  document.getElementById('btn-logout').addEventListener('click', () => {
-    currentUser = null;
-    localStorage.removeItem('dblain_user');
-    bankScreen.classList.add('hidden');
-    loginScreen.classList.remove('hidden');
-  });
-
-  async function openBank() {
-    loginScreen.classList.add('hidden');
-    bankScreen.classList.remove('hidden');
-    await fetchUsers();
-    await loadMessages();
-    subscribeRealtime();
-  }
-
-  btnTransfer.addEventListener('click', async () => {
-    const recipientName = transferToSelect.value;
-    const amount = Math.floor(Number(transferAmountInput.value));
-    transferStatus.textContent = '';
-    transferStatus.className = 'status-text';
-
-    if (!recipientName || isNaN(amount) || amount <= 0) {
-      transferStatus.textContent = 'Введите корректную сумму больше 0';
-      transferStatus.classList.add('error');
-      return;
-    }
-
-    const isUnlimited = currentUser.username === 'Ярослав';
-
-    if (!isUnlimited && Number(currentUser.balance) < amount) {
-      transferStatus.textContent = 'Недостаточно LA на балансе';
-      transferStatus.classList.add('error');
-      return;
-    }
-
-    btnTransfer.disabled = true;
-
-    try {
-      const { data: targetUser, error: fetchErr } = await db
+      const { data, error } = await db
         .from('users')
         .select('*')
-        .eq('username', recipientName)
+        .eq('username', username)
+        .eq('pin', pin)
         .single();
 
-      if (fetchErr || !targetUser) throw new Error('Получатель не найден');
+      if (error || !data) {
+        loginError.textContent = 'Неверный ПИН-код или пользователь не найден';
+        return;
+      }
 
-      if (!isUnlimited) {
-        const { data: senderFresh } = await db
+      currentUser = data;
+      localStorage.setItem('dblain_user', JSON.stringify({ username: data.username, pin: data.pin }));
+      loginPinInput.value = '';
+      openBank();
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      currentUser = null;
+      localStorage.removeItem('dblain_user');
+      bankScreen.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+    });
+
+    async function openBank() {
+      loginScreen.classList.add('hidden');
+      bankScreen.classList.remove('hidden');
+      await fetchUsers();
+      await loadMessages();
+      subscribeRealtime();
+    }
+
+    btnTransfer.addEventListener('click', async () => {
+      const recipientName = transferToSelect.value;
+      const amount = Math.floor(Number(transferAmountInput.value));
+      transferStatus.textContent = '';
+      transferStatus.className = 'status-text';
+
+      if (!recipientName || isNaN(amount) || amount <= 0) {
+        transferStatus.textContent = 'Введите корректную сумму больше 0';
+        transferStatus.classList.add('error');
+        return;
+      }
+
+      const isUnlimited = currentUser.username === 'Ярослав';
+
+      if (!isUnlimited && Number(currentUser.balance) < amount) {
+        transferStatus.textContent = 'Недостаточно LA на балансе';
+        transferStatus.classList.add('error');
+        return;
+      }
+
+      btnTransfer.disabled = true;
+
+      try {
+        const { data: targetUser, error: fetchErr } = await db
           .from('users')
-          .select('balance')
-          .eq('username', currentUser.username)
+          .select('*')
+          .eq('username', recipientName)
           .single();
 
-        if (Number(senderFresh.balance) < amount) {
-          throw new Error('Недостаточно средств');
+        if (fetchErr || !targetUser) throw new Error('Получатель не найден');
+
+        if (!isUnlimited) {
+          const { data: senderFresh } = await db
+            .from('users')
+            .select('balance')
+            .eq('username', currentUser.username)
+            .single();
+
+          if (Number(senderFresh.balance) < amount) {
+            throw new Error('Недостаточно средств');
+          }
+
+          const newSenderBalance = Number(senderFresh.balance) - amount;
+          await db
+            .from('users')
+            .update({ balance: newSenderBalance })
+            .eq('username', currentUser.username);
         }
 
-        const newSenderBalance = Number(senderFresh.balance) - amount;
+        const newTargetBalance = Number(targetUser.balance) + amount;
         await db
           .from('users')
-          .update({ balance: newSenderBalance })
-          .eq('username', currentUser.username);
+          .update({ balance: newTargetBalance })
+          .eq('username', recipientName);
+
+        const actionText = isUnlimited
+          ? `⚡ Ярослав начислил ${amount.toLocaleString('ru-RU')} LA игроку ${recipientName}`
+          : `💸 ${currentUser.username} перевёл ${amount.toLocaleString('ru-RU')} LA игроку ${recipientName}`;
+
+        await db.from('messages').insert([{ sender: 'SYSTEM', text: actionText }]);
+
+        transferAmountInput.value = '';
+        transferStatus.textContent = 'Успешно выполнено!';
+        transferStatus.classList.add('success');
+        await fetchUsers();
+      } catch (err) {
+        transferStatus.textContent = err.message || 'Ошибка перевода';
+        transferStatus.classList.add('error');
+      } finally {
+        btnTransfer.disabled = false;
+        setTimeout(() => { transferStatus.textContent = ''; }, 3000);
       }
+    });
 
-      const newTargetBalance = Number(targetUser.balance) + amount;
-      await db
-        .from('users')
-        .update({ balance: newTargetBalance })
-        .eq('username', recipientName);
-
-      const actionText = isUnlimited
-        ? `⚡ Ярослав начислил ${amount.toLocaleString('ru-RU')} LA игроку ${recipientName}`
-        : `💸 ${currentUser.username} перевёл ${amount.toLocaleString('ru-RU')} LA игроку ${recipientName}`;
-
-      await db.from('messages').insert([{ sender: 'SYSTEM', text: actionText }]);
-
-      transferAmountInput.value = '';
-      transferStatus.textContent = 'Успешно выполнено!';
-      transferStatus.classList.add('success');
-      await fetchUsers();
-    } catch (err) {
-      transferStatus.textContent = err.message || 'Ошибка перевода';
-      transferStatus.classList.add('error');
-    } finally {
-      btnTransfer.disabled = false;
-      setTimeout(() => { transferStatus.textContent = ''; }, 3000);
-    }
-  });
-
-  async function loadMessages() {
-    const { data, error } = await db
-      .from('messages')
-      .select('*')
-      .order('id', { ascending: true })
-      .limit(100);
-
-    if (error) return;
-    chatBox.innerHTML = '';
-    data.forEach(renderMessage);
-    scrollChat();
-  }
-
-  function renderMessage(msg) {
-    const div = document.createElement('div');
-    if (msg.sender === 'SYSTEM') {
-      div.className = 'msg system';
-      div.textContent = msg.text;
-    } else {
-      const isMine = currentUser && msg.sender === currentUser.username;
-      div.className = `msg ${isMine ? 'mine' : 'other'}`;
-
-      const senderDiv = document.createElement('div');
-      senderDiv.className = 'msg-sender';
-      senderDiv.textContent = msg.sender;
-
-      const textDiv = document.createElement('div');
-      textDiv.textContent = msg.text;
-
-      div.appendChild(senderDiv);
-      div.appendChild(textDiv);
-    }
-    chatBox.appendChild(div);
-  }
-
-  function scrollChat() {
-    chatBox.scrollTop = chatBox.scrollHeight;
-  }
-
-  chatForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const text = chatInput.value.trim();
-    if (!text || !currentUser) return;
-
-    chatInput.value = '';
-    await db.from('messages').insert([{ sender: currentUser.username, text }]);
-  });
-
-  let realtimeSubscribed = false;
-  function subscribeRealtime() {
-    if (realtimeSubscribed) return;
-    realtimeSubscribed = true;
-
-    db.channel('dblain-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
-        fetchUsers();
-      })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
-        renderMessage(payload.new);
-        scrollChat();
-      })
-      .subscribe();
-  }
-
-  (async function autoLogin() {
-    const saved = localStorage.getItem('dblain_user');
-    if (!saved) return;
-    try {
-      const parsed = JSON.parse(saved);
-      const { data } = await db
-        .from('users')
+    async function loadMessages() {
+      const { data, error } = await db
+        .from('messages')
         .select('*')
-        .eq('username', parsed.username)
-        .eq('pin', parsed.pin)
-        .single();
+        .order('id', { ascending: true })
+        .limit(100);
 
-      if (data) {
-        currentUser = data;
-        openBank();
-      }
-    } catch (e) {
-      localStorage.removeItem('dblain_user');
+      if (error) return;
+      chatBox.innerHTML = '';
+      data.forEach(renderMessage);
+      scrollChat();
     }
-  })();
+
+    function renderMessage(msg) {
+      const div = document.createElement('div');
+      if (msg.sender === 'SYSTEM') {
+        div.className = 'msg system';
+        div.textContent = msg.text;
+      } else {
+        const isMine = currentUser && msg.sender === currentUser.username;
+        div.className = `msg ${isMine ? 'mine' : 'other'}`;
+
+        const senderDiv = document.createElement('div');
+        senderDiv.className = 'msg-sender';
+        senderDiv.textContent = msg.sender;
+
+        const textDiv = document.createElement('div');
+        textDiv.textContent = msg.text;
+
+        div.appendChild(senderDiv);
+        div.appendChild(textDiv);
+      }
+      chatBox.appendChild(div);
+    }
+
+    function scrollChat() {
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !currentUser) return;
+
+      chatInput.value = '';
+      await db.from('messages').insert([{ sender: currentUser.username, text }]);
+    });
+
+    let realtimeSubscribed = false;
+    function subscribeRealtime() {
+      if (realtimeSubscribed) return;
+      realtimeSubscribed = true;
+
+      db.channel('dblain-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+          fetchUsers();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+          renderMessage(payload.new);
+          scrollChat();
+        })
+        .subscribe();
+    }
+
+    (async function autoLogin() {
+      const saved = localStorage.getItem('dblain_user');
+      if (!saved) return;
+      try {
+        const parsed = JSON.parse(saved);
+        const { data } = await db
+          .from('users')
+          .select('*')
+          .eq('username', parsed.username)
+          .eq('pin', parsed.pin)
+          .single();
+
+        if (data) {
+          currentUser = data;
+          openBank();
+        }
+      } catch (e) {
+        localStorage.removeItem('dblain_user');
+      }
+    })();
+  }
 </script>
 </body>
 </html>
