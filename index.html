@@ -310,6 +310,7 @@
       text-align: center;
       margin-top: 6px;
       min-height: 18px;
+      word-break: break-word;
     }
 
     .error { color: #ff5252; }
@@ -401,7 +402,7 @@
   function initApp() {
     const PROJECT_ID = 'jidjyrvuydibnxvtlpba';
     const SUPABASE_URL = 'https://' + PROJECT_ID + '.supabase' + '.co';
-    const SUPABASE_KEY = 'sb_publishable_Hm14iDQCXofysGaKI_677A_xlET2Mzw';
+    const SUPABASE_KEY = 'sb_publishable_YfnqxSqbG7sMwE7vdRKRFg_RbeCwm3r';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentUser = null;
@@ -482,17 +483,26 @@
       const { data, error } = await db
         .from('users')
         .select('*')
-        .eq('username', username)
-        .eq('pin', pin)
-        .single();
+        .eq('username', username);
 
-      if (error || !data) {
-        loginError.textContent = 'Неверный ПИН-код или пользователь не найден';
+      if (error) {
+        loginError.textContent = 'Ошибка БД: ' + error.message + ' (код: ' + error.code + ')';
         return;
       }
 
-      currentUser = data;
-      localStorage.setItem('dblain_user', JSON.stringify({ username: data.username, pin: data.pin }));
+      if (!data || data.length === 0) {
+        loginError.textContent = 'База ответила пустотой: в таблице users нет строки для "' + username + '" (или включён RLS)';
+        return;
+      }
+
+      const foundUser = data.find(u => String(u.pin).trim() === pin);
+      if (!foundUser) {
+        loginError.textContent = 'Неверный ПИН-код для ' + username;
+        return;
+      }
+
+      currentUser = foundUser;
+      localStorage.setItem('dblain_user', JSON.stringify({ username: foundUser.username, pin: foundUser.pin }));
       loginPinInput.value = '';
       openBank();
     });
